@@ -6,6 +6,7 @@
 <title>History revision cards</title>
 <meta name="claude:search" content="Question and answer flashcards for IGCSE History, sorted by book and chapter: the First World War, Germany 1918–45, Superpower Relations and Medicine. Pick a book from a stack of coloured spines, study a chapter card by card, mark what you know, or search and read every question as a list.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23d23c2c' d='M3 5h26v7H3z'/%3E%3Cpath fill='%23f0b41c' d='M6 13h23v7H6z'/%3E%3Cpath fill='%232b4fc7' d='M3 21h24v7H3z'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="History cards">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Besley:wght@600;800&display=swap">
 <style>
@@ -69,22 +70,27 @@ summary::before{content:"";width:9px;height:9px;border:solid currentColor;border
 .end h1{font-size:40px;margin:26px 0 12px}.end .row{margin-top:24px}
 
 /* list and search */
+.tag{margin-left:auto;flex:none;font-style:normal;font-weight:400;font-size:14px;color:var(--red);padding-top:2px}.tag.ok{color:light-dark(#0b6b57,#4fc3a5)}.pr{flex-wrap:nowrap;margin-top:6px}.pr button{flex:none}
 .list{padding:24px 20px 60px;max-width:860px}.list h2{font-size:23px;margin:34px 0 4px}
 .item{border-bottom:1px solid var(--line)}.item summary{padding:10px 0;font-weight:700;align-items:flex-start}.item summary::before{margin-top:7px}
 .item div{padding:0 0 16px 17px}.item .nt{margin-top:10px;padding:10px 14px}
-@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr);padding:26px 0 20px}.spine{padding:16px 22px 20px 28px;min-height:92px}.spine:nth-child(n){margin-left:0;margin-right:0}.spine:nth-child(2){margin-left:10px}.spine:nth-child(3){margin-right:14px}.ch{grid-template-columns:38px minmax(0,1fr)}.ch .n{font-size:34px}.ch .act{grid-column:1/-1}.ch .act>*{flex:1}.card .t{padding:0 16px}.q{padding:34px 18px;font-size:21px}.card:not(.open) .q{min-height:170px}.a{padding:0 18px 34px;font-size:18px}}
+@media(max-width:700px){.pr{flex-wrap:wrap}.pr button{flex:1 1 100%}.top{grid-template-columns:minmax(0,1fr);padding:26px 0 20px}.spine{padding:16px 22px 20px 28px;min-height:92px}.spine:nth-child(n){margin-left:0;margin-right:0}.spine:nth-child(2){margin-left:10px}.spine:nth-child(3){margin-right:14px}.ch{grid-template-columns:38px minmax(0,1fr)}.ch .n{font-size:34px}.ch .act{grid-column:1/-1}.ch .act>*{flex:1}.card .t{padding:0 16px}.q{padding:34px 18px;font-size:21px}.card:not(.open) .q{min-height:170px}.a{padding:0 18px 34px;font-size:18px}}
 </style>
 </head>
 <body>
 <main id="app"><div class="w" style="padding-top:34px"><h1>History revision cards</h1><p>Loading the cards…</p></div></main>
-<script src="cards.js"></script>
+<script src="cards.js?v=2"></script>
 <script>
 {
 const app=document.getElementById('app'),KEY='history-cards-v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let store={m:{},shuffle:false,skip:false};
 try{store={...store,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+let saving=true,asked=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));saving=true}catch(e){saving=false}
+  if(!asked){asked=true;try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}}}; // asks the browser not to clear progress
+try{localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test')}catch(e){saving=false}
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)try{store={...store,...JSON.parse(e.newValue)}}catch(x){}});
 const ALL=[],CH={};
 for(const b of BOOKS)for(const c of b.c){CH[c.id]=c;c.b=b;c.cards=[];c.s.forEach((s,i)=>{s.cards=s.cards.map(([id,q,a,note])=>{const k={id,q,a,note,b,c,s};ALL.push(k);c.cards.push(k);return k});s.id=c.id+'-s'+(i+1)})}
 for(const b of BOOKS)b.cards=b.c.flatMap(c=>c.cards);
@@ -94,15 +100,30 @@ const ans=a=>a.startsWith('• ')?'<ul>'+a.slice(2).split(' • ').map(x=>'<li>'
 const note=k=>k.note?`<p class="nt"><b>Check this in your textbook.</b> ${esc(k.note)}</p>`:'';
 const name=c=>c.n?`Chapter ${c.n}: ${c.t}`:c.t;
 const shuffled=l=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l};
-const item=k=>`<details class="item"><summary><span>${esc(k.q)}</span></summary><div>${ans(k.a)}${note(k)}</div></details>`;
+const tag=k=>({y:'<em class="tag ok">Known</em>',n:'<em class="tag">Still learning</em>'})[store.m[k.id]]||'';
+const item=k=>`<details class="item"><summary><span>${esc(k.q)}</span>${tag(k)}</summary><div>${ans(k.a)}${note(k)}</div></details>`;
 let S=null;
+// Progress code: "H1" + 2 bits per card in ORDER (1 known, 2 still learning), base64url, + 3-letter check
+const chk=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%46656;return h.toString(36).padStart(3,'0')};
+function encode(){
+  const n=ORDER.length,u=new Uint8Array(Math.ceil(n/4));
+  ORDER.forEach((id,i)=>{const v=store.m[id]==='y'?1:store.m[id]==='n'?2:0;u[i>>2]|=v<<(i%4*2)});
+  let e=u.length;while(e&&!u[e-1])e--;
+  const b='H1'+btoa(String.fromCharCode(...u.subarray(0,e))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return b+chk(b);
+}
+function decode(t){
+  t=String(t).replace(/\s+/g,'');const at=t.lastIndexOf('progress-');if(at>=0)t=t.slice(at+9);
+  if(!/^H1[\w-]*[0-9a-z]{3}$/.test(t)||chk(t.slice(0,-3))!==t.slice(-3))return null;
+  try{const b=atob(t.slice(2,-3).replace(/-/g,'+').replace(/_/g,'/')),m={};
+    ORDER.forEach((id,i)=>{const v=(b.charCodeAt(i>>2)||0)>>(i%4*2)&3;if(v===1)m[id]='y';if(v===2)m[id]='n'});return m}catch(e){return null}
+}
 
 function home(){
   const L=learning(ALL).length;
   app.innerHTML=`<div class="w"><header class="top"><div><h1>History revision cards</h1><p>${num(ALL.length)} questions and answers for Pearson Edexcel International GCSE History, sorted by book and chapter. Pick a book to start.</p></div>
   <form id="find" role="search"><label for="q0">Search every card</label><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="q0" type="search" placeholder="Try Stresemann or 1917" autocomplete="off"><button>Search</button></div></form></header></div>
   <div class="w"><nav class="stack" aria-label="Books">${BOOKS.map(b=>{const k=known(b.cards);return `<a class="spine ${b.id}" href="#${b.id}"><div><h2>${esc(b.t)}</h2><span class="y">${b.y}</span></div><div class="k"><b>${b.cards.length}</b>cards${k?`<br>${k} known`:''}</div><i style="width:${100*k/b.cards.length}%"></i></a>`}).join('')}</nav>
-  <div class="more"><div class="row"><a class="btn full" href="#mix">Test me on 20 mixed cards</a>${L?`<a class="btn" href="#again">Go over ${num(L)} I’m still learning</a>`:''}</div>
+  <div class="more"><div class="row"><a class="btn full" href="#mix">Test me on 20 mixed cards</a>${L?`<a class="btn" href="#again">Go over ${num(L)} I’m still learning</a>`:''}<a class="btn" href="#progress">Keep my progress safe</a></div>${saving?'':'<p class="nt">This browser isn’t saving progress, which can happen in a private window. Open the site in a normal window instead.</p>'}
   <p class="soft">Read the question, say or write your answer, then check it. Mark each card “Got it” or “Still learning”. Your progress is saved in this browser on this device.</p></div></div>`;
   document.getElementById('find').onsubmit=e=>{e.preventDefault();term=document.getElementById('q0').value;location.hash='search'};
 }
@@ -149,6 +170,25 @@ function list(c){
   app.innerHTML=`<div class="${c.b.id}"><header class="head"><div class="w"><a href="#${c.b.id}">${esc(c.b.t)}</a><h1>${esc(name(c))}</h1></div></header><div class="w list"><div class="row"><button id="op">Show all answers</button><a class="btn full" href="#${c.id}">Study these cards</a></div>${c.s.map(s=>`<h2>${esc(s.t)}</h2><p class="soft">Textbook pages ${esc(s.p)}</p>${s.cards.map(item).join('')}`).join('')}</div></div>`;
   let o=false;document.getElementById('op').onclick=e=>{o=!o;document.querySelectorAll('.item').forEach(d=>d.open=o);e.target.textContent=o?'Hide all answers':'Show all answers'};
 }
+const count=m=>{const v=Object.values(m),y=v.filter(x=>x==='y').length;return `${num(y)} known, ${num(v.length-y)} still learning`};
+function progress(incoming){
+  const framed=self!==top,code=encode(),share=framed?code:location.href.split('#')[0]+'#progress-'+code,what=framed?'code':'link',any=Object.keys(store.m).length;
+  app.innerHTML=`<div class="w list"><p><a href="#home">All books</a></p><h1 style="margin:14px 0 10px">Keep my progress safe</h1>
+  <p>On this device: <b>${count(store.m)}</b>.</p><div id="msg" aria-live="polite"></div>
+  <h2>Save or move your progress</h2><p>Copy your progress ${what} and send it to yourself in a message or email. Open it on any phone or laptop to carry on from there. It’s a snapshot, so copy a new one after you’ve studied more.</p>
+  <label for="out" class="soft" style="display:block;margin-top:14px">Your progress ${what}</label><div class="row pr"><input id="out" readonly value="${esc(share)}"><button class="full" id="cp" ${any?'':'disabled'}>Copy ${what}</button></div>${any?'':'<p class="soft">Mark at least one card first.</p>'}
+  <h2>Bring in saved progress</h2><p>Paste a progress link or code here.</p><form id="imp"><label for="inp" class="soft" style="display:block;margin-top:8px">Progress link or code</label><div class="row pr"><input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Check it</button></div></form>
+  ${framed?'':`<h2>On an iPhone or iPad</h2><p>Safari can clear saved progress if you don’t open the site for about a week. To avoid that, tap Share, then Add to Home Screen, and always open the cards from that icon.</p><p style="margin-top:10px">The icon keeps its own progress, separate from Safari. If you’ve already marked cards in Safari, copy your link first, then paste it in the box above after opening the icon.</p>`}</div>`;
+  const $=i=>document.getElementById(i),msg=$('msg');
+  $('cp').onclick=async()=>{$('out').select();try{await navigator.clipboard.writeText(share);$('cp').textContent='Copied'}catch(e){let ok=false;try{ok=document.execCommand('copy')}catch(x){}$('cp').textContent=ok?'Copied':'Press and hold to copy'}};
+  const check=t=>{const m=decode(t);
+    if(!m){msg.innerHTML='<p class="nt" style="margin-top:16px">That progress link isn’t complete. Copy the whole link again and paste it here.</p>';msg.scrollIntoView({block:'center'});return}
+    msg.innerHTML=`<div class="nt" style="margin-top:16px"><p>The saved progress has <b>${count(m)}</b>. Add it to this device? Cards you’ve only marked here stay as they are. Where the two differ, the saved progress is used.</p><div class="row" style="margin-top:12px"><button class="full" id="add">Add saved progress</button><button id="no">Don’t add it</button></div></div>`;
+    $('add').onclick=()=>{store.m={...store.m,...m};save();progress();$('msg').innerHTML='<p class="nt" style="margin-top:16px">Saved progress added.</p>';scrollTo(0,0)};
+    $('no').onclick=()=>{msg.innerHTML=''};msg.scrollIntoView({block:'center'})};
+  $('imp').onsubmit=e=>{e.preventDefault();check($('inp').value)};
+  if(incoming)check(incoming);
+}
 let term='';
 function search(){
   app.innerHTML=`<div class="w list"><p><a href="#home">All books</a></p><h1 style="margin:14px 0">Search every card</h1><label for="q1" class="soft">Type a name, date or topic</label><input id="q1" type="search" autocomplete="off" value="${esc(term)}"><div id="res" aria-live="polite"></div></div>`;
@@ -165,6 +205,7 @@ function route(){
   else if(h==='mix')start('20 mixed cards','home',shuffled(ALL).slice(0,20),null,true);
   else if(h==='again')start('Cards I’m still learning','home',learning(ALL),null,true);
   else if(h==='search')search();
+  else if(h==='progress'||h.startsWith('progress-')){progress(h==='progress'?'':h);t='Keep my progress safe';if(h!=='progress')try{history.replaceState(null,'','#progress')}catch(e){}}
   else if(h.endsWith('-list')&&CH[h.slice(0,-5)]){const c=CH[h.slice(0,-5)];list(c);t=name(c)}
   else if(CH[h]){const c=CH[h],B=c.b.c;start(name(c),c.b.id,c.cards,B[B.indexOf(c)+1]);t=name(c)}
   else{const m=h.match(/^(\w+-\w)-s\d+$/),s=m&&CH[m[1]]?.s.find(s=>s.id===h);if(s)start(name(CH[m[1]]),CH[m[1]].b.id,s.cards);else home()}
